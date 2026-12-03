@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectSeparator } from "@/components/ui/select";
-import { localDateStr } from "@/lib/eventUtils";
+import { localDateStr, venueBroadRegion } from "@/lib/eventUtils";
 import { addCalDays } from "@shared/recurrence";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { CalendarDays, List, ChevronLeft, ChevronRight, MoreVertical, ArrowUpDown, ChevronDown, Check, Search, X } from "lucide-react";
@@ -514,39 +514,14 @@ export default function Home() {
     }
     // Note: we removed the just-added filter here, as we'll now show all events but sorted differently
     
-    // Location filter (All Regions, Denver, Suburbs, Front Range, or Mountains)
-    // Get all known venue names to check if venue is custom/unknown
-    const allKnownVenues = venueOptions.map(v => v.value);
-    const denverVenuesList = venueOptions.filter(v => v.group === "denver").map(v => v.value);
-    const suburbVenuesList = venueOptions.filter(v => v.group === "suburbs").map(v => v.value);
-    const frontRangeVenuesList = venueOptions.filter(v => v.group === "front_range").map(v => v.value);
-    const mountainsVenuesList = venueOptions.filter(v => v.group === "mountains").map(v => v.value);
-
-    // Custom venues (not in our defined list) are treated as Denver by default
-    const isCustomVenue = !allKnownVenues.includes(event.venue);
-
-    if (filters.location === "denver") {
-      // Show Denver venues AND custom venues (festivals, one-off locations)
-      if (!denverVenuesList.includes(event.venue) && !isCustomVenue) {
-        return false;
-      }
-    } else if (filters.location === "suburbs") {
-      // Show only Denver-suburb venues
-      if (!suburbVenuesList.includes(event.venue)) {
-        return false;
-      }
-    } else if (filters.location === "front_range") {
-      // Show only Front Range venues
-      if (!frontRangeVenuesList.includes(event.venue)) {
-        return false;
-      }
-    } else if (filters.location === "mountains") {
-      // Show only Mountains venues
-      if (!mountainsVenuesList.includes(event.venue)) {
-        return false;
-      }
+    // Location filter (All Regions, Denver, Suburbs, Front Range, or Mountains).
+    // Listed venues use their roster group; custom venues (festivals, one-off
+    // locations) are classified from the venue text with the same keyword
+    // rules the food/art feeds use, so "X, Estes Park" lands in Mountains and
+    // "X, CO Springs" in Front Range. Anything unrecognized stays Denver.
+    if (filters.location !== "all" && venueBroadRegion(event.venue) !== filters.location) {
+      return false;
     }
-    // Note: when filters.location === "all", show all venues (no filtering)
     
     // Venue filter
     if (filters.venue !== "all") {

@@ -123,6 +123,7 @@ export const venueOptions: VenueOption[] = [
   { value: "Ball Arena", label: "Ball Arena", group: "denver" },
   { value: "Bellco Theatre", label: "Bellco Theatre", group: "denver" },
   { value: "Bluebird Theater", label: "Bluebird Theater", group: "denver" },
+  { value: "Central Presbyterian Church", label: "Central Presbyterian Church", group: "denver" },
   { value: "Boettcher Concert Hall", label: "Boettcher Concert Hall", group: "denver" },
   { value: "Cervantes' Masterpiece Ballroom", label: "Cervantes' Masterpiece Ballroom", group: "denver" },
   { value: "City Park", label: "City Park", group: "denver" },
@@ -151,6 +152,7 @@ export const venueOptions: VenueOption[] = [
   { value: "Paramount Theatre", label: "Paramount Theatre", group: "denver" },
   { value: "Red Rocks Amphitheatre", label: "Red Rocks Amphitheatre", group: "denver" },
   { value: "ReelWorks Denver", label: "ReelWorks Denver", group: "denver" },
+  { value: "Rino Country Club", label: "Rino Country Club", group: "denver" },
   { value: "Roxy on Broadway", label: "Roxy on Broadway", group: "denver" },
   { value: "Skylark Lounge", label: "Skylark Lounge", group: "denver" },
   { value: "Sound Bar", label: "Sound Bar", group: "front_range" },
@@ -158,6 +160,7 @@ export const venueOptions: VenueOption[] = [
   { value: "Swallow Hill", label: "Swallow Hill", group: "denver" },
   { value: "The Brighton", label: "The Brighton", group: "denver" },
   { value: "The Church", label: "The Church", group: "denver" },
+  { value: "The D.M.V.", label: "The D.M.V.", group: "denver" },
   { value: "The Meadowlark", label: "The Meadowlark", group: "denver" },
   { value: "The Velvet Elk Lounge", label: "The Velvet Elk Lounge", group: "denver" },
 
@@ -180,7 +183,9 @@ export const venueOptions: VenueOption[] = [
   { value: "Lulu's Downtown", label: "Lulu's Downtown", group: "front_range" },
   { value: "New Belgium Brewing Company", label: "New Belgium Brewing Company", group: "front_range" },
   { value: "The Lyric", label: "The Lyric", group: "front_range" },
+  { value: "Undertow Show", label: "Undertow Show", group: "front_range" },
   { value: "Washington's", label: "Washington's", group: "front_range" },
+  { value: "What's Left Records", label: "What's Left Records", group: "front_range" },
   
   // Mountains venues
   { value: "Belly Up Aspen", label: "Belly Up Aspen", group: "mountains" },
@@ -189,7 +194,8 @@ export const venueOptions: VenueOption[] = [
   { value: "Gerald R. Ford Amphitheater, Vail", label: "Gerald R. Ford Amphitheater, Vail", group: "mountains" },
   { value: "Gold Hill Inn", label: "Gold Hill Inn", group: "mountains" },
   { value: "Surf Hotel", label: "Surf Hotel", group: "mountains" },
-  { value: "The Mishawaka", label: "The Mishawaka", group: "mountains" }
+  { value: "The Mishawaka", label: "The Mishawaka", group: "mountains" },
+  { value: "The Stanley Hotel", label: "The Stanley Hotel", group: "mountains" }
 ];
 
 // Helper function to get all Denver area venues
@@ -223,6 +229,7 @@ export const venueLocationSuffixes: Record<string, string> = {
   "Chautauqua Auditorium": "Boulder",
   "Folsom Field": "Boulder",
   "Fox Theatre": "Boulder",
+  "Undertow Show": "Boulder",
   // Front Range - Fort Collins
   "Aggie Theatre": "Ft. Collins",
   "Fort Collins Armory": "Ft. Collins",
@@ -234,6 +241,7 @@ export const venueLocationSuffixes: Record<string, string> = {
   "Black Sheep": "CO Springs",
   "Ford Amphitheater": "CO Springs",
   "Lulu's Downtown": "CO Springs",
+  "What's Left Records": "CO Springs",
   // Front Range - Other
   "Greeley Stampede": "Greeley",
   // Mountains
@@ -241,6 +249,7 @@ export const venueLocationSuffixes: Record<string, string> = {
   "Dillon Amphitheater": "Dillon",
   "Surf Hotel": "Buena Vista",
   "The Mishawaka": "Poudre Canyon",
+  "The Stanley Hotel": "Estes Park",
   // Already has location in name, no suffix needed
   // "Gerald R. Ford Amphitheater, Vail": already includes "Vail"
 };

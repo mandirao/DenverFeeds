@@ -93,11 +93,13 @@ const COLORADO_VENUES = [
   'Aggie Theatre', 'Black Sheep', 'Boulder Theater', 'Broadmoor World Arena',
   'Chautauqua Auditorium', 'Folsom Field', 'Ford Amphitheater', 'Fort Collins Armory',
   'Fox Theatre', "Lulu's Downtown", 'New Belgium Brewing Company', 'The Lyric', "Washington's",
+  'Undertow Show', "What's Left Records",
+  'Central Presbyterian Church', 'Rino Country Club', 'The D.M.V.', 'The Stanley Hotel',
   'Belly Up Aspen', 'Dillon Amphitheater', 'Ford Park', 'Gerald R. Ford Amphitheater',
   'Gold Hill Inn', 'Surf Hotel', 'The Mishawaka'
 ];
 
-const COLORADO_CITIES = ['Denver', 'Boulder', 'Fort Collins', 'Colorado Springs', 'Englewood', 'Morrison', 'Aspen', 'Vail', 'Buena Vista', 'Bellvue', 'Greeley', 'Dillon', 'Golden'];
+const COLORADO_CITIES = ['Denver', 'Boulder', 'Fort Collins', 'Colorado Springs', 'Englewood', 'Morrison', 'Aspen', 'Vail', 'Buena Vista', 'Bellvue', 'Greeley', 'Dillon', 'Golden', 'Estes Park'];
 
 export class LLMService {
   private apiKey: string;

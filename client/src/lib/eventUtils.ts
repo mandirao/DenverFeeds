@@ -4,7 +4,7 @@
 
 import { format } from "date-fns";
 import {
-  denverProperNeighborhoods, denverMetroSuburbs, frontRangeCities,
+  denverProperNeighborhoods, denverMetroSuburbs, frontRangeCities, venueOptions,
   type DenverProperNeighborhood, type DenverMetroSuburb, type FrontRangeCity, type MetroBroadRegion,
 } from "@shared/schema";
 
@@ -31,9 +31,9 @@ const MOUNTAINS_KEYWORDS = [
 const FRONT_RANGE_CITY_RULES: [FrontRangeCity, string[]][] = [
   ["Boulder", ["boulder"]],
   ["Broomfield", ["broomfield"]],
-  ["Colorado Springs", ["colorado springs"]],
+  ["Colorado Springs", ["colorado springs", "co\\.? springs"]],
   ["Erie", ["erie"]],
-  ["Fort Collins", ["fort collins"]],
+  ["Fort Collins", ["fort collins", "ft\\.? collins"]],
   // "golden" excludes "Golden Triangle" — that's a downtown Denver
   // neighborhood (Denver Art Museum, Clyfford Still Museum, etc.), not the
   // foothills city of Golden.
@@ -105,6 +105,14 @@ export function classifyBroadRegion(neighborhood: string | null | undefined): Me
   if (firstMatch(text, FRONT_RANGE_CITY_RULES)) return "front_range";
   if (firstMatch(text, SUBURB_RULES)) return "suburbs";
   return "denver";
+}
+
+/** Broad region for a music-feed venue: its roster group when the venue is
+ * in venueOptions, otherwise a keyword classification of the venue text
+ * (so custom "Some Bar, Boulder" lands in Front Range, not Denver). */
+export function venueBroadRegion(venue: string | null | undefined): MetroBroadRegion {
+  const listed = venueOptions.find(v => v.value === venue);
+  return listed ? listed.group : classifyBroadRegion(venue);
 }
 
 /** Precise, no-fallback classification into one of the 12 named Denver-proper
