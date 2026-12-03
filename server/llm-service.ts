@@ -480,14 +480,20 @@ Respond with ONLY valid JSON, no markdown formatting:
         apiKey: this.apiKey,
       });
 
+      // claude-sonnet-4-5 was retired 2026-11-30. Sonnet 5.5 always thinks
+      // (adaptively), so: low effort for this short JSON task, headroom in
+      // max_tokens for the thinking, and read the text block rather than
+      // content[0] (which may be a thinking block). output_config is cast
+      // because the pinned SDK (0.37) predates the field in its types.
       const response = await anthropic.messages.create({
-        model: "claude-sonnet-4-5",
-        max_tokens: 1024,
+        model: "claude-sonnet-5-5",
+        max_tokens: 4096,
         messages: [{ role: 'user', content: prompt }],
-      });
+        output_config: { effort: 'low' },
+      } as any) as Anthropic.Message;
 
-      const content = response.content[0];
-      if (content.type === 'text') {
+      const content = response.content.find(b => b.type === 'text');
+      if (content && content.type === 'text') {
         let text = content.text.trim();
         const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
         if (jsonMatch) {
