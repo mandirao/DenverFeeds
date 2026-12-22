@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import type { ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -20,7 +20,7 @@ import {
   restaurantCuisineTypes, denverNeighborhoods, denverProperNeighborhoods,
   RESTAURANT_NEIGHBORHOOD_BROAD_REGION, restaurantPricePoints, type Restaurant, type DenverNeighborhood,
 } from "@shared/schema";
-import { Sparkles, MoreVertical, Calendar, Plus, Search, X, ChevronDown, Check, ArrowUpDown } from "lucide-react";
+import { Sparkles, MoreVertical, Calendar, Plus, Search, X, ChevronDown, Check, ArrowUpDown, Link2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CalendarSubscribeModal } from "@/components/CalendarSubscribeModal";
 import { SiteSwitcher } from "@/components/SiteSwitcher";
@@ -249,6 +249,7 @@ function RestaurantModal({ mode, initial, onClose }: {
   });
 
   const [aiLoading, setAiLoading] = useState(false);
+  const [possibleDuplicates, setPossibleDuplicates] = useState<Restaurant[]>([]);
 
   const toggleCuisine = (c: string) => {
     setForm(f => {
@@ -287,10 +288,16 @@ function RestaurantModal({ mode, initial, onClose }: {
   };
 
   const mutation = useMutation({
-    mutationFn: () => mode === "add"
-      ? apiRequest({ endpoint: "/api/restaurants", method: "POST", data: form })
+    mutationFn: ({ force }: { force?: boolean } = {}) => mode === "add"
+      ? apiRequest({ endpoint: "/api/restaurants", method: "POST", data: force ? { ...form, force: true } : form })
       : apiRequest({ endpoint: `/api/restaurants/${initial!.id}`, method: "PATCH", data: form }),
-    onSuccess: () => {
+    onSuccess: (data: any) => {
+      // Soft duplicate check (add only) — the server returns name matches
+      // instead of creating; "Add anyway" resubmits with force.
+      if (Array.isArray(data?.possibleDuplicates) && data.possibleDuplicates.length > 0) {
+        setPossibleDuplicates(data.possibleDuplicates);
+        return;
+      }
       qc.invalidateQueries({ queryKey: ["/api/restaurants"] });
       toast({ title: mode === "add" ? "Restaurant added!" : "Restaurant updated!" });
       onClose();
@@ -355,6 +362,7 @@ function RestaurantModal({ mode, initial, onClose }: {
   );
 
   return (
+    <>
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent className="max-w-md sm:max-w-2xl rounded-none border-2 border-black p-0 overflow-hidden" aria-describedby={undefined}>
         <DialogTitle className="sr-only">{mode === "add" ? "Add Restaurant" : "Edit Restaurant"}</DialogTitle>
@@ -481,7 +489,7 @@ function RestaurantModal({ mode, initial, onClose }: {
         {/* Footer */}
         <div className="px-6 py-3 bg-white border-t border-black/10 flex gap-2">
           <Button variant="outline" onClick={onClose} className="rounded-none border-black flex-1">Cancel</Button>
-          <Button onClick={() => mutation.mutate()} disabled={!isValid || mutation.isPending}
+          <Button onClick={() => mutation.mutate({})} disabled={!isValid || mutation.isPending}
             className="rounded-none flex-1 font-black uppercase text-black hover:opacity-80"
             style={{ backgroundColor: AB_ORANGE }}>
             {mutation.isPending ? "Saving…" : mode === "add" ? "Add Restaurant" : "Save Changes"}
@@ -489,6 +497,35 @@ function RestaurantModal({ mode, initial, onClose }: {
         </div>
       </DialogContent>
     </Dialog>
+    <AlertDialog open={possibleDuplicates.length > 0} onOpenChange={o => { if (!o) setPossibleDuplicates([]); }}>
+      <AlertDialogContent className="rounded-none border-2 border-black" style={{ backgroundColor: AB_GOLD }}>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="font-black uppercase">Possible duplicate</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-2">
+              <p>This looks like it might already be in Gems:</p>
+              <ul className="space-y-1">
+                {possibleDuplicates.map(r => (
+                  <li key={r.id} className="text-sm font-semibold text-black">
+                    {r.emoji} {r.name} — {r.neighborhood}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={() => setPossibleDuplicates([])} className="rounded-none border-2 border-black font-black uppercase text-sm">Go back</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => { setPossibleDuplicates([]); mutation.mutate({ force: true }); }}
+            disabled={mutation.isPending}
+            className="rounded-none bg-black text-white border-2 border-black font-black uppercase text-sm hover:text-[#41F2EE]">
+            Add anyway
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
 
@@ -575,6 +612,31 @@ export default function BestOfDenver() {
 
   const { toast } = useToast();
   const qcMain = useQueryClient();
+
+  // Mirror the filters into the URL (same pattern as the event feeds) so the
+  // address bar is always a shareable deep link to the current view.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const setMulti = (name: string, values: string[]) =>
+      values.length > 0 ? url.searchParams.set(name, values.join(",")) : url.searchParams.delete(name);
+    setMulti("type", filterRVenueTypes);
+    setMulti("cuisine", filterRCuisines);
+    setMulti("neighborhood", filterRRegions);
+    setMulti("price", filterRPrices);
+    setMulti("spot", filterRSpots);
+    sortBy !== "alpha" ? url.searchParams.set("sort", sortBy) : url.searchParams.delete("sort");
+    searchQuery.trim() ? url.searchParams.set("q", searchQuery.trim()) : url.searchParams.delete("q");
+    window.history.replaceState({}, "", url.toString());
+  }, [filterRVenueTypes, filterRCuisines, filterRRegions, filterRPrices, filterRSpots, sortBy, searchQuery]);
+
+  const copyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast({ title: "Link copied", description: "Anyone with it sees these filters." });
+    } catch {
+      toast({ title: "Couldn't copy", description: "Copy the link from your address bar instead.", variant: "destructive" });
+    }
+  };
 
   const { data: restaurantList = [], isLoading: restaurantsLoading } = useQuery<Restaurant[]>({
     queryKey: ["/api/restaurants"],
@@ -910,6 +972,12 @@ export default function BestOfDenver() {
                   className="text-white hover:text-white/70 md:text-black md:hover:text-white transition-colors focus:outline-none underline py-2.5 -my-2.5 md:py-0 md:my-0"
                 >
                   ✕ clear filters
+                </button>
+                <button
+                  onClick={copyShareLink}
+                  className="inline-flex items-center gap-1 text-white hover:text-white/70 md:text-black md:hover:text-[#FE6B41] transition-colors focus:outline-none underline py-2.5 -my-2.5 md:py-0 md:my-0"
+                >
+                  <Link2 className="w-3.5 h-3.5" />share
                 </button>
                 <span className="text-white/70 md:text-black/50">
                   {filteredRestaurants.length} {filteredRestaurants.length === 1 ? "restaurant" : "restaurants"}

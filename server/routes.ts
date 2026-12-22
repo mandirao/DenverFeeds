@@ -1672,6 +1672,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { insertRestaurantSchema } = await import("@shared/schema");
       const data = insertRestaurantSchema.parse(req.body);
+      // Soft duplicate check, same contract as the food/art listing routes:
+      // return the matches instead of creating, unless the client resubmits
+      // with `force: true` after the admin confirms "add anyway".
+      if (!req.body.force) {
+        const { findPossibleDuplicateRestaurants } = await import("@shared/restaurantDuplicates");
+        const possibleDuplicates = findPossibleDuplicateRestaurants(data.name, await storage.getAllRestaurants());
+        if (possibleDuplicates.length > 0) return res.json({ possibleDuplicates });
+      }
       const restaurant = await storage.createRestaurant(data);
       res.status(201).json(restaurant);
     } catch (e) {
