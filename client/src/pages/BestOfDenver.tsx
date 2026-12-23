@@ -39,24 +39,60 @@ const AB_GOLD    = "#FFF8E7";
 const RESTAURANT_SUBURBS = denverNeighborhoods.filter(n => RESTAURANT_NEIGHBORHOOD_BROAD_REGION[n] === "suburbs");
 const RESTAURANT_FRONT_RANGE_CITIES = denverNeighborhoods.filter(n => RESTAURANT_NEIGHBORHOOD_BROAD_REGION[n] === "front_range");
 
-const BAR_CUISINES = new Set(['Bar', 'Dive', 'Cocktails', 'Beer', 'Wine']);
-const SHOP_CUISINES = new Set(['Grocery & Market']);
+// "Going out for…" options (the `type` URL param) and the tags each matches.
+// Brunch/Dessert live here rather than under Cuisine: they answer "what are we
+// going out for?", not "what kind of food?".
+const GOING_OUT_OPTIONS = [
+  { value: "dinner",  label: "🍽️ Dinner",            plain: "Dinner",             tags: ["Dinner"] },
+  { value: "brunch",  label: "🥞 Brunch & Breakfast", plain: "Brunch & Breakfast", tags: ["Brunch & Breakfast"] },
+  { value: "drinks",  label: "🍸 Drinks",             plain: "Drinks",             tags: ["Bar", "Dive"] },
+  { value: "coffee",  label: "☕ Coffee & Tea",       plain: "Coffee & Tea",       tags: ["Cafe", "Coffee", "Tea"] },
+  { value: "dessert", label: "🍰 Dessert & Pastry",   plain: "Dessert & Pastry",   tags: ["Dessert & Pastry"] },
+  { value: "shops",   label: "🛒 Shops & Markets",    plain: "Shops & Markets",    tags: ["Grocery & Market"] },
+] as const;
+const GOING_OUT_TAGS: Record<string, readonly string[]> = Object.fromEntries(GOING_OUT_OPTIONS.map(o => [o.value, o.tags]));
+// Cuisine tags that moved to "Going out for…" — hidden from the Cuisine dropdown.
+const MEAL_CUISINES = new Set(["Brunch & Breakfast", "Dessert & Pastry"]);
+
+// Which filter a tag chip on a gem toggles, so clicking a chip always lands
+// on a visible filter. Anything not listed here is a cuisine.
+const TAG_FILTER: Record<string, { kind: "type" | "spot"; value: string }> = {
+  "Dinner": { kind: "type", value: "dinner" },
+  "Brunch & Breakfast": { kind: "type", value: "brunch" },
+  "Dessert & Pastry": { kind: "type", value: "dessert" },
+  "Bar": { kind: "type", value: "drinks" },
+  "Cafe": { kind: "type", value: "coffee" },
+  "Coffee": { kind: "type", value: "coffee" },
+  "Tea": { kind: "type", value: "coffee" },
+  "Grocery & Market": { kind: "type", value: "shops" },
+  "Dive": { kind: "spot", value: "dive" },
+  "Happy Hour": { kind: "spot", value: "happyHour" },
+  "Patio": { kind: "spot", value: "patio" },
+  "Cocktails": { kind: "spot", value: "cocktails" },
+  "Wine": { kind: "spot", value: "wine" },
+  "Beer": { kind: "spot", value: "beer" },
+};
+
+// Share links made before the "Going out for…" rework.
+const LEGACY_TYPE: Record<string, string> = { restaurant: "dinner", bar: "drinks", cafe: "coffee", shop: "shops" };
+const LEGACY_CUISINE_TYPE: Record<string, string> = { "Brunch & Breakfast": "brunch", "Dessert & Pastry": "dessert" };
+const LEGACY_SPOT_TYPE: Record<string, string> = { dinner: "dinner", coffee: "coffee", tea: "coffee" };
 // Tags that describe venue type/attributes, not cuisine — shown separately in modal, no count limit
 const VENUE_ATTR_TAGS = new Set(['Dinner', 'Bar', 'Cafe', 'Dive', 'Cocktails', 'Beer', 'Wine', 'Coffee', 'Tea', 'Grocery & Market', 'Happy Hour', 'Patio']);
 const VENUE_ATTR_LIST = ['Dinner', 'Bar', 'Cafe', 'Dive', 'Cocktails', 'Beer', 'Wine', 'Coffee', 'Tea', 'Grocery & Market', 'Happy Hour', 'Patio'];
 
 // Display labels for the filter bar's multi-select triggers (only needed
 // where the filter value itself isn't already the display text).
-const TYPE_LABELS: Record<string, string> = { restaurant: "Restaurants", bar: "Bars", cafe: "Cafes", shop: "Shops" };
+const TYPE_LABELS: Record<string, string> = Object.fromEntries(GOING_OUT_OPTIONS.map(o => [o.value, o.plain]));
 const REGION_LABELS: Record<string, string> = { denver: "Denver", suburbs: "Suburbs", front_range: "Front Range" };
 const SPOT_LABELS: Record<string, string> = {
-  dinner: "🍽️ Dinner", hotNew: "🔥 Hot & New", michelin: "⭐ Michelin", jamesBeard: "🏆 James Beard", fixture: "📌 Fixture", foodTruck: "🚚 Food Truck",
-  happyHour: "⏰ Happy Hour", patio: "☀️ Patio", cocktails: "🍸 Cocktails", wine: "🍷 Wine", beer: "🍺 Beer", coffee: "☕ Coffee", tea: "🍵 Tea", dive: "🎱 Dive Bar",
+  hotNew: "🔥 Hot & New", michelin: "⭐ Michelin", jamesBeard: "🏆 James Beard", fixture: "📌 Fixture", foodTruck: "🚚 Food Truck",
+  happyHour: "⏰ Happy Hour", patio: "☀️ Patio", cocktails: "🍸 Cocktails", wine: "🍷 Wine", beer: "🍺 Beer", dive: "🎱 Dive Bar",
 };
 // Plain-text (no-emoji) equivalent of SPOT_LABELS, for the active-filters summary line.
 const SPOT_PLAIN_LABELS: Record<string, string> = {
-  dinner: "Dinner", hotNew: "Hot & New", michelin: "Michelin", jamesBeard: "James Beard", fixture: "Fixture", foodTruck: "Food Truck",
-  happyHour: "Happy Hour", patio: "Patio", cocktails: "Cocktails", wine: "Wine", beer: "Beer", coffee: "Coffee", tea: "Tea", dive: "Dive Bar",
+  hotNew: "Hot & New", michelin: "Michelin", jamesBeard: "James Beard", fixture: "Fixture", foodTruck: "Food Truck",
+  happyHour: "Happy Hour", patio: "Patio", cocktails: "Cocktails", wine: "Wine", beer: "Beer", dive: "Dive Bar",
 };
 
 type RestaurantSort = "alpha" | "added" | "priceAsc" | "priceDesc";
@@ -91,14 +127,14 @@ function BadgeButton({ emoji, label, active, onClick }: { emoji: string; label: 
 }
 
 function RestaurantRow({
-  restaurant, onEdit, onDelete, activeCuisines, onTagClick,
+  restaurant, onEdit, onDelete, isTagActive, onTagClick,
   activeRegions, onNeighborhoodClick, activePrices, onPriceClick, activeSpots, onSpotClick,
 }: {
   restaurant: Restaurant;
   onEdit: () => void;
   onDelete: () => void;
-  activeCuisines: string[];
-  onTagClick: (cuisine: string) => void;
+  isTagActive: (tag: string) => boolean;
+  onTagClick: (tag: string) => void;
   activeRegions: string[];
   onNeighborhoodClick: (neighborhood: string) => void;
   activePrices: string[];
@@ -203,7 +239,7 @@ function RestaurantRow({
         <p className="text-base text-black/75 mt-0.5 leading-snug">{restaurant.description}</p>
         <div className="flex flex-wrap gap-1.5 mt-1">
           {(restaurant.cuisine ?? []).map(c => {
-            const active = activeCuisines.includes(c);
+            const active = isTagActive(c);
             return (
               <button
                 key={c}
@@ -596,12 +632,17 @@ export default function BestOfDenver() {
     const raw = new URLSearchParams(window.location.search).get(name);
     return raw ? raw.split(",").filter(Boolean) : [];
   };
-  const [filterRVenueTypes, setFilterRVenueTypes] = useState<string[]>(() => parseMultiParam("type"));
-  const [filterRCuisines, setFilterRCuisines] = useState<string[]>(() => parseMultiParam("cuisine"));
+  const [filterRVenueTypes, setFilterRVenueTypes] = useState<string[]>(() => {
+    const types = parseMultiParam("type").map(t => LEGACY_TYPE[t] ?? t);
+    for (const c of parseMultiParam("cuisine")) if (LEGACY_CUISINE_TYPE[c]) types.push(LEGACY_CUISINE_TYPE[c]);
+    for (const sp of parseMultiParam("spot")) if (LEGACY_SPOT_TYPE[sp]) types.push(LEGACY_SPOT_TYPE[sp]);
+    return [...new Set(types)].filter(t => t in GOING_OUT_TAGS);
+  });
+  const [filterRCuisines, setFilterRCuisines] = useState<string[]>(() => parseMultiParam("cuisine").filter(c => !LEGACY_CUISINE_TYPE[c]));
   const [filterRRegions, setFilterRRegions] = useState<string[]>(() => parseMultiParam("neighborhood"));
   const [filterRPrices, setFilterRPrices] = useState<string[]>(() => parseMultiParam("price"));
   const { ref: filterBarRef, height: filterBarHeight } = useElementHeight<HTMLDivElement>();
-  const [filterRSpots, setFilterRSpots] = useState<string[]>(() => parseMultiParam("spot"));
+  const [filterRSpots, setFilterRSpots] = useState<string[]>(() => parseMultiParam("spot").filter(sp => !LEGACY_SPOT_TYPE[sp]));
   const [sortBy, setSortBy] = useState<RestaurantSort>(() => {
     const s = new URLSearchParams(window.location.search).get("sort");
     return s === "added" || s === "priceAsc" || s === "priceDesc" ? s : "alpha";
@@ -665,13 +706,7 @@ export default function BestOfDenver() {
       // mutually-exclusive-ish categories, so picking Bar + Cafe should
       // broaden results to either, not narrow to venues tagged as both.
       if (filterRVenueTypes.length > 0) {
-        const matchesType = (t: string) => {
-          if (t === "bar") return cuisine.includes('Bar');
-          if (t === "cafe") return cuisine.includes('Cafe');
-          if (t === "shop") return cuisine.some(c => SHOP_CUISINES.has(c));
-          if (t === "restaurant") return cuisine.some(c => !BAR_CUISINES.has(c) && !SHOP_CUISINES.has(c));
-          return false;
-        };
+        const matchesType = (t: string) => (GOING_OUT_TAGS[t] ?? []).some(tag => cuisine.includes(tag));
         if (!filterRVenueTypes.some(matchesType)) return false;
       }
       if (filterRCuisines.length > 0 && !filterRCuisines.some(c => cuisine.includes(c))) return false;
@@ -691,7 +726,6 @@ export default function BestOfDenver() {
       if (filterRSpots.length > 0) {
         const matchesSpot = (val: string) => {
           switch (val) {
-            case "dinner": return cuisine.includes('Dinner');
             case "hotNew": return r.hotNew;
             case "michelin": return r.michelinStar;
             case "jamesBeard": return !!(r as any).jamesBeard;
@@ -702,8 +736,6 @@ export default function BestOfDenver() {
             case "cocktails": return cuisine.includes('Cocktails');
             case "wine": return cuisine.includes('Wine');
             case "beer": return cuisine.includes('Beer');
-            case "coffee": return cuisine.includes('Coffee');
-            case "tea": return cuisine.includes('Tea');
             case "dive": return cuisine.includes('Dive');
             default: return false;
           }
@@ -721,6 +753,18 @@ export default function BestOfDenver() {
       }
       return a.name.trim().localeCompare(b.name.trim());
     });
+
+  const isTagActive = (tag: string) => {
+    const f = TAG_FILTER[tag];
+    if (!f) return filterRCuisines.includes(tag);
+    return f.kind === "type" ? filterRVenueTypes.includes(f.value) : filterRSpots.includes(f.value);
+  };
+  const toggleTagFilter = (tag: string) => {
+    const f = TAG_FILTER[tag];
+    if (!f) setFilterRCuisines(prev => toggleInArray(prev, tag));
+    else if (f.kind === "type") setFilterRVenueTypes(prev => toggleInArray(prev, f.value));
+    else setFilterRSpots(prev => toggleInArray(prev, f.value));
+  };
 
   const hasActiveRestaurantFilters = filterRVenueTypes.length > 0 || filterRCuisines.length > 0 || filterRRegions.length > 0 || filterRPrices.length > 0 || filterRSpots.length > 0 || sortBy !== "alpha" || searchQuery.trim() !== "";
   const resetRestaurantFilters = () => {
@@ -865,16 +909,15 @@ export default function BestOfDenver() {
                 <div className="h-6 w-px bg-white md:bg-black opacity-40 mx-1 flex-shrink-0" />
 
                 <Popover>
-                  <MultiSelectTrigger active={filterRVenueTypes.length > 0} width="140px" ariaLabel="Type filter">
-                    {multiTriggerLabel(filterRVenueTypes, "All Types", TYPE_LABELS)}
+                  <MultiSelectTrigger active={filterRVenueTypes.length > 0} width="180px" ariaLabel="Going out for filter">
+                    {multiTriggerLabel(filterRVenueTypes, "Going out for…", TYPE_LABELS)}
                   </MultiSelectTrigger>
-                  <PopoverContent align="start" className="w-44 p-1">
-                    <MultiSelectRow label="All Types" checked={filterRVenueTypes.length === 0} onToggle={() => setFilterRVenueTypes([])} />
+                  <PopoverContent align="start" className="w-56 p-1">
+                    <MultiSelectRow label="Anything" checked={filterRVenueTypes.length === 0} onToggle={() => setFilterRVenueTypes([])} />
                     <MultiSelectSeparator />
-                    <MultiSelectRow label="Restaurants" checked={filterRVenueTypes.includes("restaurant")} onToggle={() => setFilterRVenueTypes(prev => toggleInArray(prev, "restaurant"))} />
-                    <MultiSelectRow label="Bars" checked={filterRVenueTypes.includes("bar")} onToggle={() => setFilterRVenueTypes(prev => toggleInArray(prev, "bar"))} />
-                    <MultiSelectRow label="Cafes" checked={filterRVenueTypes.includes("cafe")} onToggle={() => setFilterRVenueTypes(prev => toggleInArray(prev, "cafe"))} />
-                    <MultiSelectRow label="Shops" checked={filterRVenueTypes.includes("shop")} onToggle={() => setFilterRVenueTypes(prev => toggleInArray(prev, "shop"))} />
+                    {GOING_OUT_OPTIONS.map(o => (
+                      <MultiSelectRow key={o.value} label={o.label} checked={filterRVenueTypes.includes(o.value)} onToggle={() => setFilterRVenueTypes(prev => toggleInArray(prev, o.value))} />
+                    ))}
                   </PopoverContent>
                 </Popover>
 
@@ -885,7 +928,7 @@ export default function BestOfDenver() {
                   <PopoverContent align="start" className="w-52 p-1 max-h-[320px] overflow-y-auto">
                     <MultiSelectRow label="All Cuisine" checked={filterRCuisines.length === 0} onToggle={() => setFilterRCuisines([])} />
                     <MultiSelectSeparator />
-                    {[...new Set(restaurantList.flatMap(r => r.cuisine ?? []))].filter(c => !VENUE_ATTR_TAGS.has(c)).sort().map(c => (
+                    {[...new Set(restaurantList.flatMap(r => r.cuisine ?? []))].filter(c => !VENUE_ATTR_TAGS.has(c) && !MEAL_CUISINES.has(c)).sort().map(c => (
                       <MultiSelectRow key={c} label={c} checked={filterRCuisines.includes(c)} onToggle={() => setFilterRCuisines(prev => toggleInArray(prev, c))} />
                     ))}
                   </PopoverContent>
@@ -945,9 +988,6 @@ export default function BestOfDenver() {
                   <PopoverContent align="start" className="w-52 p-1 max-h-[340px] overflow-y-auto">
                     <MultiSelectRow label="All Spots" checked={filterRSpots.length === 0} onToggle={() => setFilterRSpots([])} />
                     <MultiSelectSeparator />
-                    <div className={MULTI_SELECT_LABEL_CLASS}>Meals</div>
-                    <MultiSelectRow label="🍽️ Dinner" checked={filterRSpots.includes("dinner")} onToggle={() => setFilterRSpots(prev => toggleInArray(prev, "dinner"))} />
-                    <MultiSelectSeparator />
                     <div className={MULTI_SELECT_LABEL_CLASS}>Badges</div>
                     <MultiSelectRow label="🔥 Hot & New" checked={filterRSpots.includes("hotNew")} onToggle={() => setFilterRSpots(prev => toggleInArray(prev, "hotNew"))} />
                     <MultiSelectRow label="⭐ Michelin" checked={filterRSpots.includes("michelin")} onToggle={() => setFilterRSpots(prev => toggleInArray(prev, "michelin"))} />
@@ -961,8 +1001,6 @@ export default function BestOfDenver() {
                     <MultiSelectRow label="🍸 Cocktails" checked={filterRSpots.includes("cocktails")} onToggle={() => setFilterRSpots(prev => toggleInArray(prev, "cocktails"))} />
                     <MultiSelectRow label="🍷 Wine" checked={filterRSpots.includes("wine")} onToggle={() => setFilterRSpots(prev => toggleInArray(prev, "wine"))} />
                     <MultiSelectRow label="🍺 Beer" checked={filterRSpots.includes("beer")} onToggle={() => setFilterRSpots(prev => toggleInArray(prev, "beer"))} />
-                    <MultiSelectRow label="☕ Coffee" checked={filterRSpots.includes("coffee")} onToggle={() => setFilterRSpots(prev => toggleInArray(prev, "coffee"))} />
-                    <MultiSelectRow label="🍵 Tea" checked={filterRSpots.includes("tea")} onToggle={() => setFilterRSpots(prev => toggleInArray(prev, "tea"))} />
                     <MultiSelectRow label="🎱 Dive Bar" checked={filterRSpots.includes("dive")} onToggle={() => setFilterRSpots(prev => toggleInArray(prev, "dive"))} />
                   </PopoverContent>
                 </Popover>
@@ -1048,8 +1086,8 @@ export default function BestOfDenver() {
                   restaurant={r}
                   onEdit={() => setRestaurantToEdit(r)}
                   onDelete={() => setRestaurantToDelete(r)}
-                  activeCuisines={filterRCuisines}
-                  onTagClick={c => setFilterRCuisines(prev => toggleInArray(prev, c))}
+                  isTagActive={isTagActive}
+                  onTagClick={toggleTagFilter}
                   activeRegions={filterRRegions}
                   onNeighborhoodClick={n => setFilterRRegions(prev => toggleInArray(prev, n))}
                   activePrices={filterRPrices}
