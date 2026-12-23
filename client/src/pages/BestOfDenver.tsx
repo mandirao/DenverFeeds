@@ -42,20 +42,20 @@ const RESTAURANT_FRONT_RANGE_CITIES = denverNeighborhoods.filter(n => RESTAURANT
 const BAR_CUISINES = new Set(['Bar', 'Dive', 'Cocktails', 'Beer', 'Wine']);
 const SHOP_CUISINES = new Set(['Grocery & Market']);
 // Tags that describe venue type/attributes, not cuisine — shown separately in modal, no count limit
-const VENUE_ATTR_TAGS = new Set(['Bar', 'Cafe', 'Dive', 'Cocktails', 'Beer', 'Wine', 'Coffee', 'Tea', 'Grocery & Market', 'Happy Hour', 'Patio']);
-const VENUE_ATTR_LIST = ['Bar', 'Cafe', 'Dive', 'Cocktails', 'Beer', 'Wine', 'Coffee', 'Tea', 'Grocery & Market', 'Happy Hour', 'Patio'];
+const VENUE_ATTR_TAGS = new Set(['Dinner', 'Bar', 'Cafe', 'Dive', 'Cocktails', 'Beer', 'Wine', 'Coffee', 'Tea', 'Grocery & Market', 'Happy Hour', 'Patio']);
+const VENUE_ATTR_LIST = ['Dinner', 'Bar', 'Cafe', 'Dive', 'Cocktails', 'Beer', 'Wine', 'Coffee', 'Tea', 'Grocery & Market', 'Happy Hour', 'Patio'];
 
 // Display labels for the filter bar's multi-select triggers (only needed
 // where the filter value itself isn't already the display text).
 const TYPE_LABELS: Record<string, string> = { restaurant: "Restaurants", bar: "Bars", cafe: "Cafes", shop: "Shops" };
 const REGION_LABELS: Record<string, string> = { denver: "Denver", suburbs: "Suburbs", front_range: "Front Range" };
 const SPOT_LABELS: Record<string, string> = {
-  hotNew: "🔥 Hot & New", michelin: "⭐ Michelin", jamesBeard: "🏆 James Beard", fixture: "📌 Fixture", foodTruck: "🚚 Food Truck",
+  dinner: "🍽️ Dinner", hotNew: "🔥 Hot & New", michelin: "⭐ Michelin", jamesBeard: "🏆 James Beard", fixture: "📌 Fixture", foodTruck: "🚚 Food Truck",
   happyHour: "⏰ Happy Hour", patio: "☀️ Patio", cocktails: "🍸 Cocktails", wine: "🍷 Wine", beer: "🍺 Beer", coffee: "☕ Coffee", tea: "🍵 Tea", dive: "🎱 Dive Bar",
 };
 // Plain-text (no-emoji) equivalent of SPOT_LABELS, for the active-filters summary line.
 const SPOT_PLAIN_LABELS: Record<string, string> = {
-  hotNew: "Hot & New", michelin: "Michelin", jamesBeard: "James Beard", fixture: "Fixture", foodTruck: "Food Truck",
+  dinner: "Dinner", hotNew: "Hot & New", michelin: "Michelin", jamesBeard: "James Beard", fixture: "Fixture", foodTruck: "Food Truck",
   happyHour: "Happy Hour", patio: "Patio", cocktails: "Cocktails", wine: "Wine", beer: "Beer", coffee: "Coffee", tea: "Tea", dive: "Dive Bar",
 };
 
@@ -691,6 +691,7 @@ export default function BestOfDenver() {
       if (filterRSpots.length > 0) {
         const matchesSpot = (val: string) => {
           switch (val) {
+            case "dinner": return cuisine.includes('Dinner');
             case "hotNew": return r.hotNew;
             case "michelin": return r.michelinStar;
             case "jamesBeard": return !!(r as any).jamesBeard;
@@ -943,6 +944,9 @@ export default function BestOfDenver() {
                   </MultiSelectTrigger>
                   <PopoverContent align="start" className="w-52 p-1 max-h-[340px] overflow-y-auto">
                     <MultiSelectRow label="All Spots" checked={filterRSpots.length === 0} onToggle={() => setFilterRSpots([])} />
+                    <MultiSelectSeparator />
+                    <div className={MULTI_SELECT_LABEL_CLASS}>Meals</div>
+                    <MultiSelectRow label="🍽️ Dinner" checked={filterRSpots.includes("dinner")} onToggle={() => setFilterRSpots(prev => toggleInArray(prev, "dinner"))} />
                     <MultiSelectSeparator />
                     <div className={MULTI_SELECT_LABEL_CLASS}>Badges</div>
                     <MultiSelectRow label="🔥 Hot & New" checked={filterRSpots.includes("hotNew")} onToggle={() => setFilterRSpots(prev => toggleInArray(prev, "hotNew"))} />

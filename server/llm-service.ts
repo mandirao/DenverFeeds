@@ -1343,7 +1343,7 @@ Based on the event details on file (name, description, and any web-confirmed fac
       'Jewish Deli','Korean','Mediterranean','Mexican & Latin','Pan Asian','Pan Latin','Pizza','Seafood','Small Plates',
       'Steakhouse','Sushi','Taiwanese','Tasting Menu','Thai & Southeast Asian','Vegan','Vietnamese','Other'
     ];
-    const venueAttrOptions = ['Bar','Cafe','Dive','Cocktails','Beer','Wine','Coffee','Tea','Grocery & Market','Happy Hour','Patio'];
+    const venueAttrOptions = ['Dinner','Bar','Cafe','Dive','Cocktails','Beer','Wine','Coffee','Tea','Grocery & Market','Happy Hour','Patio'];
 
     const neighborhoodOptions = [
       'Aurora','Baker & South Broadway','Boulder','Capitol Hill & Uptown','Cherry Creek & Glendale','Downtown & LoDo',
@@ -1390,6 +1390,7 @@ TASK: Based on the above, fill in all fields. Return valid JSON only (no markdow
 CUISINE TAGS — food-focused, pick 1–3: ${foodCuisineOptions.join(', ')}
 
 VENUE ATTRIBUTES — pick any that apply (these are separate from cuisine tags, no limit):
+- "Dinner" = a real option for dinner: serves a full evening meal (sit-down or counter). Do NOT use for breakfast/brunch/lunch-only spots, bakeries, coffee shops, dessert shops, markets, food trucks, or bars where food is an afterthought. Can combine with "Brunch & Breakfast" or "Bar" when the place genuinely does both.
 - "Bar" = drinking is the primary draw — craft beer spots, whisky bars, British/Irish pubs, cocktail bars, neighborhood bars. Do NOT combine with "Dive".
 - "Cafe" = coffee shop or café where sitting and working or lingering is the point — specialty coffee, neighborhood cafes, espresso bars with seating. NOT a restaurant that happens to serve coffee.
 - "Dive" = unpretentious, no-frills bar with character — cash only, cheap drinks, sticky floors. Do NOT combine with "Bar".
@@ -1488,6 +1489,7 @@ Return ONLY valid JSON:
       'southern': 'BBQ & Southern',
       'brunch': 'Brunch & Breakfast',
       'breakfast': 'Brunch & Breakfast',
+      'dinner': 'Dinner',
       'happy hour': 'Happy Hour',
       'patio': 'Patio',
       'rooftop': 'Patio',
@@ -1502,7 +1504,7 @@ Return ONLY valid JSON:
       'Jewish Deli','Korean','Mediterranean','Mexican & Latin','Pan Asian','Pan Latin','Pizza','Seafood','Small Plates',
       'Steakhouse','Sushi','Taiwanese','Tasting Menu','Thai & Southeast Asian','Vegan','Vietnamese','Other'
     ]);
-    const validVenueAttrs = new Set(['Bar','Cafe','Dive','Cocktails','Beer','Wine','Coffee','Tea','Grocery & Market','Happy Hour','Patio']);
+    const validVenueAttrs = new Set(['Dinner','Bar','Cafe','Dive','Cocktails','Beer','Wine','Coffee','Tea','Grocery & Market','Happy Hour','Patio']);
     const allValid = new Set([...validFoodCuisines, ...validVenueAttrs]);
 
     const normalize = (tags: string[], maxFood: number): string[] => {

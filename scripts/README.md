@@ -19,6 +19,7 @@ These were run once against production and are kept as a record of how the data 
 - `backfill-recurrence-rules.ts`, `normalize-recurrence-labels.ts`: structured recurrence for existing series.
 - `introduce-topic-tags.ts`, `backfill-topic-tags.ts`, `simplify-topic-tags.ts`, `split-books-talks-category.ts`: Artistry/Nerdistry category and topic-tag redesign.
 - `add-holiday-tag.ts`, `add-politics-tag.ts`, `add-sport-tech-tags.ts`, `add-wildlife-tag.ts`: hand-reviewed tag additions.
+- `add-dinner-tag.ts`: hand-reviewed "Dinner" venue tag for Denver Gems (Dec 2026).
 
 ## Legacy 2025 imports (do not run)
 

@@ -19,6 +19,7 @@ export const restaurantCuisineTypes = [
   'Coffee',
   'Colombian',
   'Dessert & Pastry',
+  'Dinner',
   'Dive',
   'Eastern European',
   'Farm-to-Table',
